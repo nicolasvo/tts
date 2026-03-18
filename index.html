@@ -18,7 +18,15 @@
   button:hover { background: #7a9a6a; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   #status { margin-top: 12px; color: #8a8272; min-height: 1.4em; }
-  audio { width: 100%; margin-top: 16px; }
+  #player-wrap { display: none; margin-top: 16px; background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; padding: 12px 16px; align-items: center; gap: 12px; }
+  #player-wrap.visible { display: flex; }
+  #play-btn { width: 44px; height: 44px; border-radius: 50%; background: #8aab7a; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #play-btn:hover { background: #7a9a6a; }
+  #play-btn svg { fill: #faf8f4; width: 20px; height: 20px; }
+  #progress-wrap { flex: 1; display: flex; align-items: center; gap: 10px; }
+  #progress-bar { flex: 1; height: 4px; background: #ddd6c8; border-radius: 2px; cursor: pointer; position: relative; }
+  #progress-fill { height: 100%; background: #8aab7a; border-radius: 2px; width: 0%; }
+  #time { font-size: 0.8em; color: #8a8272; min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -52,7 +60,17 @@
   <button id="btn" onclick="speak()">Speak</button>
 </div>
 <div id="status"></div>
-<audio id="player" controls hidden></audio>
+<audio id="audio" hidden></audio>
+<div id="player-wrap">
+  <button id="play-btn" onclick="togglePlay()">
+    <svg id="icon-play" viewBox="0 0 16 16"><polygon points="3,1 13,8 3,15"/></svg>
+    <svg id="icon-pause" viewBox="0 0 16 16" style="display:none"><rect x="2" y="1" width="4" height="14"/><rect x="10" y="1" width="4" height="14"/></svg>
+  </button>
+  <div id="progress-wrap">
+    <div id="progress-bar" onclick="seek(event)"><div id="progress-fill"></div></div>
+    <span id="time">0:00 / 0:00</span>
+  </div>
+</div>
 <script>
 document.getElementById('text').addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && e.metaKey) {
@@ -60,16 +78,54 @@ document.getElementById('text').addEventListener('keydown', function(e) {
     speak();
   }
 });
+const audio = document.getElementById('audio');
+const playerWrap = document.getElementById('player-wrap');
+const iconPlay = document.getElementById('icon-play');
+const iconPause = document.getElementById('icon-pause');
+const progressFill = document.getElementById('progress-fill');
+const timeEl = document.getElementById('time');
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+let animId = null;
+function updateProgress() {
+  if (!audio.duration) return;
+  progressFill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+  timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+  if (!audio.paused) animId = requestAnimationFrame(updateProgress);
+}
+audio.addEventListener('play', () => { animId = requestAnimationFrame(updateProgress); });
+audio.addEventListener('pause', () => { cancelAnimationFrame(animId); });
+audio.addEventListener('ended', () => { cancelAnimationFrame(animId); });
+audio.addEventListener('seeked', updateProgress);
+
+audio.addEventListener('play', () => { iconPlay.style.display = 'none'; iconPause.style.display = 'block'; });
+audio.addEventListener('pause', () => { iconPlay.style.display = 'block'; iconPause.style.display = 'none'; });
+audio.addEventListener('ended', () => { iconPlay.style.display = 'block'; iconPause.style.display = 'none'; progressFill.style.width = '100%'; });
+
+function togglePlay() {
+  if (audio.paused) audio.play(); else audio.pause();
+}
+
+function seek(e) {
+  if (!audio.duration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+}
+
 async function speak() {
   const btn = document.getElementById('btn');
   const status = document.getElementById('status');
-  const player = document.getElementById('player');
   const text = document.getElementById('text').value.trim();
   if (!text) return;
 
   btn.disabled = true;
   status.textContent = 'Generating...';
-  player.hidden = true;
+  playerWrap.classList.remove('visible');
 
   try {
     const res = await fetch('/tts', {
@@ -83,10 +139,9 @@ async function speak() {
     });
     if (!res.ok) throw new Error(await res.text());
     const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    player.src = url;
-    player.hidden = false;
-    player.play();
+    audio.src = URL.createObjectURL(blob);
+    playerWrap.classList.add('visible');
+    audio.play();
     status.textContent = '';
   } catch (e) {
     status.textContent = 'Error: ' + e.message;
