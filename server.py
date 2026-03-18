@@ -20,6 +20,11 @@ def index():
     return send_from_directory(".", "index.html")
 
 
+@app.route("/fonts/<path:filename>")
+def fonts(filename):
+    return send_from_directory("fonts", filename)
+
+
 @app.route("/tts", methods=["POST"])
 def tts():
     data = request.get_json()
