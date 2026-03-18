@@ -3,6 +3,7 @@ import wave
 from flask import Flask, request, jsonify, send_from_directory, Response
 from mlx_audio.tts.utils import load_model
 import numpy as np
+from pypinyin import pinyin, Style
 
 app = Flask(__name__)
 
@@ -57,6 +58,22 @@ def tts():
 
     buf.seek(0)
     return Response(buf.read(), mimetype="audio/wav")
+
+
+@app.route("/pinyin", methods=["POST"])
+def get_pinyin():
+    data = request.get_json()
+    text = data.get("text", "").strip()
+    if not text:
+        return jsonify([])
+    result = []
+    for char in text:
+        if "\u4e00" <= char <= "\u9fff":
+            py = pinyin(char, style=Style.TONE)[0][0]
+            result.append({"char": char, "pinyin": py})
+        else:
+            result.append({"char": char, "pinyin": None})
+    return jsonify(result)
 
 
 if __name__ == "__main__":

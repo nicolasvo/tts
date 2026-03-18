@@ -17,16 +17,22 @@
   button { background: #8aab7a; border-color: #8aab7a; color: #faf8f4; cursor: pointer; font-weight: 600; }
   button:hover { background: #7a9a6a; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
-  #status { margin-top: 12px; color: #8a8272; min-height: 1.4em; }
-  #player-wrap { display: none; margin-top: 16px; background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; padding: 12px 16px; align-items: center; gap: 12px; }
+  #status { margin-top: 12px; color: #8a8272; display: none; }
+  #status.visible { display: block; }
+  #player-wrap { display: none; margin-top: 12px; background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; padding: 12px 16px; align-items: center; gap: 12px; }
   #player-wrap.visible { display: flex; }
   #play-btn { width: 44px; height: 44px; border-radius: 50%; background: #8aab7a; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #play-btn:hover { background: #7a9a6a; }
-  #play-btn svg { fill: #faf8f4; width: 20px; height: 20px; }
+  #play-btn svg { fill: #faf8f4; width: 28px; height: 28px; }
   #progress-wrap { flex: 1; display: flex; align-items: center; gap: 10px; }
   #progress-bar { flex: 1; height: 4px; background: #ddd6c8; border-radius: 2px; cursor: pointer; position: relative; }
   #progress-fill { height: 100%; background: #8aab7a; border-radius: 2px; width: 0%; }
   #time { font-size: 0.8em; color: #8a8272; min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+  #pinyin-display { margin-top: 16px; padding: 12px; background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; line-height: 2.8; display: none; flex-wrap: wrap; gap: 4px 12px; }
+  #pinyin-display.visible { display: flex; }
+  #pinyin-display ruby { font-size: 1.6em; text-align: center; }
+  #pinyin-display rt { font-size: 0.7em; color: #8a8272; font-weight: normal; }
+  #pinyin-display .non-cjk { font-size: 1.6em; }
 </style>
 </head>
 <body>
@@ -59,9 +65,11 @@
   </select>
   <button id="btn" onclick="speak()">Speak</button>
 </div>
-<div id="status"></div>
-<audio id="audio" hidden></audio>
-<div id="player-wrap">
+<div id="pinyin-display"></div>
+<div id="result-area">
+  <div id="status"></div>
+  <audio id="audio" hidden></audio>
+  <div id="player-wrap">
   <button id="play-btn" onclick="togglePlay()">
     <svg id="icon-play" viewBox="0 0 16 16"><polygon points="3,1 13,8 3,15"/></svg>
     <svg id="icon-pause" viewBox="0 0 16 16" style="display:none"><rect x="2" y="1" width="4" height="14"/><rect x="10" y="1" width="4" height="14"/></svg>
@@ -71,15 +79,57 @@
     <span id="time">0:00 / 0:00</span>
   </div>
 </div>
+</div>
 <script>
-document.getElementById('text').addEventListener('keydown', function(e) {
+const textEl = document.getElementById('text');
+const pinyinDisplay = document.getElementById('pinyin-display');
+let pinyinTimer = null;
+
+textEl.addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && e.metaKey) {
     e.preventDefault();
     speak();
   }
 });
+
+textEl.addEventListener('input', () => {
+  clearTimeout(pinyinTimer);
+  pinyinTimer = setTimeout(fetchPinyin, 400);
+});
+
+function hasChinese(str) {
+  return /[\u4e00-\u9fff]/.test(str);
+}
+
+async function fetchPinyin() {
+  const text = textEl.value.trim();
+  if (!text || !hasChinese(text)) { pinyinDisplay.classList.remove('visible'); return; }
+  try {
+    const res = await fetch('/pinyin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    let html = '';
+    for (const item of data) {
+      if (item.char === '\n') {
+        html += '<br>';
+      } else if (item.pinyin) {
+        html += '<ruby>' + item.char + '<rt>' + item.pinyin + '</rt></ruby>';
+      } else {
+        html += '<span class="non-cjk">' + item.char + '</span>';
+      }
+    }
+    pinyinDisplay.innerHTML = html;
+    pinyinDisplay.classList.add('visible');
+  } catch (e) { /* ignore */ }
+}
+
+fetchPinyin();
 const audio = document.getElementById('audio');
 const playerWrap = document.getElementById('player-wrap');
+const statusEl = document.getElementById('status');
 const iconPlay = document.getElementById('icon-play');
 const iconPause = document.getElementById('icon-pause');
 const progressFill = document.getElementById('progress-fill');
@@ -119,13 +169,13 @@ function seek(e) {
 
 async function speak() {
   const btn = document.getElementById('btn');
-  const status = document.getElementById('status');
   const text = document.getElementById('text').value.trim();
   if (!text) return;
 
   btn.disabled = true;
-  status.textContent = 'Generating...';
   playerWrap.classList.remove('visible');
+  statusEl.textContent = 'Generating...';
+  statusEl.classList.add('visible');
 
   try {
     const res = await fetch('/tts', {
@@ -140,11 +190,11 @@ async function speak() {
     if (!res.ok) throw new Error(await res.text());
     const blob = await res.blob();
     audio.src = URL.createObjectURL(blob);
+    statusEl.classList.remove('visible');
     playerWrap.classList.add('visible');
     audio.play();
-    status.textContent = '';
   } catch (e) {
-    status.textContent = 'Error: ' + e.message;
+    statusEl.textContent = 'Error: ' + e.message;
   } finally {
     btn.disabled = false;
   }
