@@ -8,8 +8,11 @@
   @font-face { font-family: 'Noto Serif'; src: url('fonts/NotoSerif.ttf') format('truetype'); }
   @font-face { font-family: 'Noto Serif SC'; src: url('fonts/NotoSerifSC.ttf') format('truetype'); }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: auto; user-select: auto; }
-  body { font-family: 'Noto Serif', 'Noto Serif SC', serif; max-width: 600px; margin: 40px auto; padding: 0 20px; background: #f5f0e8; color: #3a3a3a; }
-  h1 { margin-bottom: 20px; font-size: 1.4em; color: #5a7a5a; }
+  body { font-family: 'Noto Serif', 'Noto Serif SC', serif; margin: 0; padding: 40px 20px; background: #f5f0e8; color: #3a3a3a; }
+  #layout { display: flex; gap: 40px; max-width: 1100px; margin: 0 auto; }
+  #main { flex: 1; min-width: 0; max-width: 500px; margin: 0 auto; }
+  #history-panel { flex: 1; min-width: 0; max-width: 500px; margin: 0 auto; }
+  h1, h2 { margin-bottom: 20px; font-size: 1.4em; color: #5a7a5a; }
   textarea { width: 100%; height: 120px; padding: 10px; border-radius: 6px; border: 1px solid #b8c9a9; background: #faf8f4; color: #3a3a3a; font-family: 'Noto Serif', 'Noto Serif SC', serif; font-size: 2em; resize: vertical; -webkit-user-select: text; user-select: text; }
   textarea::placeholder { color: #a8a08e; }
   .row { display: flex; gap: 10px; margin: 12px 0; }
@@ -21,9 +24,9 @@
   #status.visible { display: block; }
   #player-wrap { display: none; margin-top: 12px; background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; padding: 12px 16px; align-items: center; gap: 12px; }
   #player-wrap.visible { display: flex; }
-  #play-btn { width: 44px; height: 44px; border-radius: 50%; background: #8aab7a; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #play-btn { width: 56px; height: 56px; border-radius: 50%; background: #8aab7a; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #play-btn:hover { background: #7a9a6a; }
-  #play-btn svg { fill: #faf8f4; width: 28px; height: 28px; }
+  #play-btn svg { fill: #faf8f4; width: 36px; height: 36px; }
   #progress-wrap { flex: 1; display: flex; align-items: center; gap: 10px; }
   #progress-bar { flex: 1; height: 4px; background: #ddd6c8; border-radius: 2px; cursor: pointer; position: relative; }
   #progress-fill { height: 100%; background: #8aab7a; border-radius: 2px; width: 0%; }
@@ -33,57 +36,85 @@
   #pinyin-display ruby { font-size: 1.6em; text-align: center; }
   #pinyin-display rt { font-size: 0.7em; color: #8a8272; font-weight: normal; }
   #pinyin-display .non-cjk { font-size: 1.6em; }
+  #history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .history-item { background: #faf8f4; border: 1px solid #b8c9a9; border-radius: 6px; padding: 14px 18px; cursor: pointer; transition: background 0.15s; position: relative; }
+  .history-item:hover { background: #eee8da; }
+  .history-delete { display: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; background: transparent; border: none; cursor: pointer; padding: 0; align-items: center; justify-content: center; }
+  .history-delete:hover { background: #d9c9b0; }
+  .history-delete svg { width: 20px; height: 20px; fill: #a8a08e; display: block; }
+  .history-delete:hover svg { fill: #5a3a3a; }
+  .history-item:hover .history-delete { display: flex; }
+  .history-text { font-size: 1.4em; margin-bottom: 6px; }
+  .history-pinyin { color: #3a3a3a; line-height: 2.8; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .history-pinyin ruby { font-size: 1.6em; text-align: center; }
+  .history-pinyin rt { font-size: 0.7em; color: #8a8272; font-weight: normal; }
+  .history-empty { color: #a8a08e; font-style: italic; font-size: 0.95em; }
 </style>
 </head>
 <body>
-<h1>Qwen TTS</h1>
-<textarea id="text" placeholder="Type something to speak...">Hello! This is a test of the Qwen text to speech model running on Apple Silicon with MLX.</textarea>
-<div class="row">
-  <select id="voice">
-    <option value="serena">Serena</option>
-    <option value="vivian">Vivian</option>
-    <option value="ryan">Ryan</option>
-    <option value="aiden">Aiden</option>
-    <option value="eric">Eric</option>
-    <option value="dylan">Dylan</option>
-    <option value="uncle_fu">Uncle Fu</option>
-    <option value="ono_anna">Ono Anna</option>
-    <option value="sohee">Sohee</option>
-  </select>
-  <select id="lang_code">
-    <option value="zh">Chinese</option>
-    <option value="en">English</option>
-    <option value="ja">Japanese</option>
-    <option value="ko">Korean</option>
-    <option value="fr">French</option>
-    <option value="de">German</option>
-    <option value="es">Spanish</option>
-    <option value="it">Italian</option>
-    <option value="pt">Portuguese</option>
-    <option value="ru">Russian</option>
-    <option value="auto">Auto</option>
-  </select>
-  <button id="btn" onclick="speak()">Speak</button>
-</div>
-<div id="pinyin-display"></div>
-<div id="result-area">
-  <div id="status"></div>
-  <audio id="audio" hidden></audio>
-  <div id="player-wrap">
-  <button id="play-btn" onclick="togglePlay()">
-    <svg id="icon-play" viewBox="0 0 16 16"><polygon points="3,1 13,8 3,15"/></svg>
-    <svg id="icon-pause" viewBox="0 0 16 16" style="display:none"><rect x="2" y="1" width="4" height="14"/><rect x="10" y="1" width="4" height="14"/></svg>
-  </button>
-  <div id="progress-wrap">
-    <div id="progress-bar" onclick="seek(event)"><div id="progress-fill"></div></div>
-    <span id="time">0:00 / 0:00</span>
+<div id="layout">
+<div id="main">
+  <h1>Qwen TTS</h1>
+  <textarea id="text" placeholder="Type something to speak...">Hello! This is a test of the Qwen text to speech model running on Apple Silicon with MLX.</textarea>
+  <div class="row">
+    <select id="voice">
+      <option value="serena">Serena</option>
+      <option value="vivian">Vivian</option>
+      <option value="ryan">Ryan</option>
+      <option value="aiden">Aiden</option>
+      <option value="eric">Eric</option>
+      <option value="dylan">Dylan</option>
+      <option value="uncle_fu">Uncle Fu</option>
+      <option value="ono_anna">Ono Anna</option>
+      <option value="sohee">Sohee</option>
+    </select>
+    <select id="lang_code">
+      <option value="zh">Chinese</option>
+      <option value="en">English</option>
+      <option value="ja">Japanese</option>
+      <option value="ko">Korean</option>
+      <option value="fr">French</option>
+      <option value="de">German</option>
+      <option value="es">Spanish</option>
+      <option value="it">Italian</option>
+      <option value="pt">Portuguese</option>
+      <option value="ru">Russian</option>
+      <option value="auto">Auto</option>
+    </select>
+    <button id="btn" onclick="speak()">Speak</button>
   </div>
+  <div id="pinyin-display"></div>
+  <div id="result-area">
+    <div id="status"></div>
+    <audio id="audio" hidden></audio>
+    <div id="player-wrap">
+      <button id="play-btn" onclick="togglePlay()">
+        <svg id="icon-play" viewBox="0 -960 960 960"><path d="M320-200v-560l440 280-440 280Z"/></svg>
+        <svg id="icon-pause" viewBox="0 -960 960 960" style="display:none"><path d="M560-200v-560h160v560H560Zm-320 0v-560h160v560H240Z"/></svg>
+      </button>
+      <div id="progress-wrap">
+        <div id="progress-bar" onclick="seek(event)"><div id="progress-fill"></div></div>
+        <span id="time">0:00 / 0:00</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="history-panel">
+  <h2>History</h2>
+  <ul id="history-list">
+    <li class="history-empty">No searches yet</li>
+  </ul>
 </div>
 </div>
 <script>
 const textEl = document.getElementById('text');
 const pinyinDisplay = document.getElementById('pinyin-display');
+const historyList = document.getElementById('history-list');
 let pinyinTimer = null;
+
+// History: array of { text, pinyinHtml }
+let history = JSON.parse(localStorage.getItem('tts-history') || '[]');
+renderHistory();
 
 textEl.addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && e.metaKey) {
@@ -101,16 +132,34 @@ function hasChinese(str) {
   return /[\u4e00-\u9fff]/.test(str);
 }
 
+function buildPinyinHtml(data) {
+  let html = '';
+  for (const item of data) {
+    if (item.char === '\n') {
+      html += ' ';
+    } else if (item.pinyin) {
+      html += '<ruby>' + item.char + '<rt>' + item.pinyin + '</rt></ruby>';
+    } else {
+      html += item.char;
+    }
+  }
+  return html;
+}
+
+async function fetchPinyinData(text) {
+  const res = await fetch('/pinyin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  return await res.json();
+}
+
 async function fetchPinyin() {
   const text = textEl.value.trim();
   if (!text || !hasChinese(text)) { pinyinDisplay.classList.remove('visible'); return; }
   try {
-    const res = await fetch('/pinyin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-    });
-    const data = await res.json();
+    const data = await fetchPinyinData(text);
     let html = '';
     for (const item of data) {
       if (item.char === '\n') {
@@ -124,6 +173,60 @@ async function fetchPinyin() {
     pinyinDisplay.innerHTML = html;
     pinyinDisplay.classList.add('visible');
   } catch (e) { /* ignore */ }
+}
+
+async function addToHistory(text) {
+  // Remove duplicate if exists
+  history = history.filter(h => h.text !== text);
+
+  // Build pinyin HTML if Chinese
+  let pinyinHtml = '';
+  if (hasChinese(text)) {
+    try {
+      const data = await fetchPinyinData(text);
+      pinyinHtml = buildPinyinHtml(data);
+    } catch (e) { /* ignore */ }
+  }
+
+  // Add to front
+  history.unshift({ text, pinyinHtml });
+
+  // Keep max 50
+  if (history.length > 50) history.length = 50;
+
+  localStorage.setItem('tts-history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  if (history.length === 0) {
+    historyList.innerHTML = '<li class="history-empty">No searches yet</li>';
+    return;
+  }
+  historyList.innerHTML = history.map((h, i) => {
+    const content = h.pinyinHtml
+      ? '<div class="history-pinyin">' + h.pinyinHtml + '</div>'
+      : '<div class="history-text">' + escHtml(h.text) + '</div>';
+    return '<li class="history-item" onclick="loadHistory(' + i + ')">' +
+      '<button class="history-delete" onclick="event.stopPropagation();deleteHistory(' + i + ')"><svg viewBox="0 -960 960 960"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg></button>' +
+      content + '</li>';
+  }).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function deleteHistory(i) {
+  history.splice(i, 1);
+  localStorage.setItem('tts-history', JSON.stringify(history));
+  renderHistory();
+}
+
+function loadHistory(i) {
+  textEl.value = history[i].text;
+  clearTimeout(pinyinTimer);
+  fetchPinyin();
 }
 
 fetchPinyin();
@@ -176,6 +279,8 @@ async function speak() {
   playerWrap.classList.remove('visible');
   statusEl.textContent = 'Generating...';
   statusEl.classList.add('visible');
+
+  addToHistory(text);
 
   try {
     const res = await fetch('/tts', {
