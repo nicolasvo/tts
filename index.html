@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Qwen TTS</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: auto; user-select: auto; }
   body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; background: #111; color: #eee; }
   h1 { margin-bottom: 20px; font-size: 1.4em; }
-  textarea { width: 100%; height: 120px; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #222; color: #eee; font-size: 1em; resize: vertical; }
+  textarea { width: 100%; height: 120px; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #222; color: #eee; font-size: 1em; resize: vertical; -webkit-user-select: text; user-select: text; }
   .row { display: flex; gap: 10px; margin: 12px 0; }
   select, button { padding: 8px 16px; border-radius: 6px; border: 1px solid #333; background: #222; color: #eee; font-size: 0.95em; }
   button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
@@ -23,23 +23,28 @@
 <textarea id="text" placeholder="Type something to speak...">Hello! This is a test of the Qwen text to speech model running on Apple Silicon with MLX.</textarea>
 <div class="row">
   <select id="voice">
-    <option>Chelsie</option>
-    <option>Ethan</option>
-    <option>Aiden</option>
-    <option>Luna</option>
-    <option>Aria</option>
+    <option value="serena">Serena</option>
+    <option value="vivian">Vivian</option>
+    <option value="ryan">Ryan</option>
+    <option value="aiden">Aiden</option>
+    <option value="eric">Eric</option>
+    <option value="dylan">Dylan</option>
+    <option value="uncle_fu">Uncle Fu</option>
+    <option value="ono_anna">Ono Anna</option>
+    <option value="sohee">Sohee</option>
   </select>
-  <select id="language">
-    <option>Chinese</option>
-    <option>English</option>
-    <option>Japanese</option>
-    <option>Korean</option>
-    <option>French</option>
-    <option>German</option>
-    <option>Spanish</option>
-    <option>Italian</option>
-    <option>Portuguese</option>
-    <option>Russian</option>
+  <select id="lang_code">
+    <option value="zh">Chinese</option>
+    <option value="en">English</option>
+    <option value="ja">Japanese</option>
+    <option value="ko">Korean</option>
+    <option value="fr">French</option>
+    <option value="de">German</option>
+    <option value="es">Spanish</option>
+    <option value="it">Italian</option>
+    <option value="pt">Portuguese</option>
+    <option value="ru">Russian</option>
+    <option value="auto">Auto</option>
   </select>
   <button id="btn" onclick="speak()">Speak</button>
 </div>
@@ -64,7 +69,7 @@ async function speak() {
       body: JSON.stringify({
         text,
         voice: document.getElementById('voice').value,
-        language: document.getElementById('language').value,
+        lang_code: document.getElementById('lang_code').value,
       }),
     });
     if (!res.ok) throw new Error(await res.text());

@@ -6,12 +6,13 @@ import numpy as np
 
 app = Flask(__name__)
 
-MODEL_NAME = "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16"
+MODEL_NAME = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
 print(f"Loading model {MODEL_NAME}...")
 model = load_model(MODEL_NAME)
 print("Model loaded!")
 
-SAMPLE_RATE = 24000
+SAMPLE_RATE = getattr(model, "sample_rate", 24000)
+print(f"Sample rate: {SAMPLE_RATE}")
 
 
 @app.route("/")
@@ -23,14 +24,14 @@ def index():
 def tts():
     data = request.get_json()
     text = data.get("text", "").strip()
-    voice = data.get("voice", "Chelsie")
-    language = data.get("language", "Chinese")
+    voice = data.get("voice", "serena")
+    lang_code = data.get("lang_code", "zh")
 
     if not text:
         return jsonify({"error": "No text provided"}), 400
 
     # Generate speech
-    results = list(model.generate(text=text, voice=voice, language=language))
+    results = list(model.generate(text=text, voice=voice, lang_code=lang_code))
     audio = results[0].audio
 
     # Convert to numpy array if needed
