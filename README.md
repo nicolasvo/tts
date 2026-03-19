@@ -17,3 +17,5 @@ uv run server.py
 Open http://127.0.0.1:5123
 
 The model (~1.7GB) downloads automatically on first run.
+
+![screenshot](screenshot.png)
